@@ -37,6 +37,24 @@ tested. Combinations not explicitly stated may work, but are not guaranteed.
   newer.
   **For release notes**, see [NEWS.md](NEWS.md).
 
+## Versioning
+
+The first two numbers of a folio-keycloak version are the Keycloak version we build on. The last number is our own: it
+counts folio-keycloak releases on that Keycloak version, starts from 0, and is not the Keycloak patch number. This is why
+the update to Keycloak 26.8.2 was released as folio-keycloak 26.8.1, our second release on Keycloak 26.8. To see the
+exact Keycloak version in a release, check the `quay.io/keycloak/keycloak` tag in the `Dockerfile` at the release tag.
+folio-keycloak-plugins counts its releases the same way, with its own last number: folio-keycloak 26.8.1 contains
+plugin 26.8.3.
+
+For example, if Keycloak is already at 29.0.4 when we first move to 29.0:
+
+| folio-keycloak | Keycloak inside | What changed                          |
+|----------------|-----------------|---------------------------------------|
+| 29.0.0         | 29.0.4          | First release on Keycloak 29.0        |
+| 29.0.1         | 29.0.4          | Login theme fix, Keycloak is the same |
+| 29.0.2         | 29.0.6          | Update to Keycloak 29.0.6             |
+| 29.1.0         | 29.1.1          | First release on Keycloak 29.1        |
+
 ## Keycloak Upgrades
 
 See [docs/keycloak-upgrade.md](docs/keycloak-upgrade.md) for the runbook and merge gate details.
