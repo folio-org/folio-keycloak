@@ -224,7 +224,7 @@
       {
         "name": "KC_SPI_LOGIN_PROTOCOL__OPENID_CONNECT__ALLOW_TOKEN_INTROSPECTION_WITHOUT_AUDIENCE_CHECK",
         "value": "true",
-        "description": "Allows token introspection when the requesting client is not listed in the token audience. Required for FOLIO compatibility; must remain true.",
+        "description": "Allows token introspection when the requesting client is not listed in the token audience. Required for FOLIO compatibility. Keep true; see README, Add Audience Mapper to Existing Login Clients.",
         "type": "CONFIG",
         "essential": false
       },
