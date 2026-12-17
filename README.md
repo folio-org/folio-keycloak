@@ -102,7 +102,7 @@ docker run -e KC_RUN_MODE=dev ... folio-keycloak
 | KC_CACHE_EMBEDDED_AUTHORIZATION_MAX_COUNT                                               |  false   | 80000                                                           | Authorization cache max entries                                                |
 | KC_CACHE_EMBEDDED_OFFLINE_SESSIONS_MAX_COUNT                                            |  false   | 100000                                                          | Offline sessions cache max entries                                             |
 | KC_CACHE_EMBEDDED_OFFLINE_CLIENT_SESSIONS_MAX_COUNT                                     |  false   | 100000                                                          | Offline client sessions cache max entries                                      |
-| KC_SPI_LOGIN_PROTOCOL__OPENID_CONNECT__ALLOW_TOKEN_INTROSPECTION_WITHOUT_AUDIENCE_CHECK |  false   | true                                                            | Allow token introspection without audience validation. Should be set as `true` |
+| KC_SPI_LOGIN_PROTOCOL__OPENID_CONNECT__ALLOW_TOKEN_INTROSPECTION_WITHOUT_AUDIENCE_CHECK |  false   | true                                                            | Allow token introspection without audience validation. Keep `true`, see [Add Audience Mapper to Existing Login Clients](#add-audience-mapper-to-existing-login-clients) |
 | KC_SPI_LOGIN_PROTOCOL__OPENID_CONNECT__ALLOW_USERINFO_WITH_LIGHTWEIGHT_ACCESS_TOKEN     |  false   | true                                                            | Allow UserInfo with lightweight access tokens. Should be set as `true`         |
 
 #### Note – Temporary setting required to retain Keycloak 26.5.7 OIDC behavior expected by FOLIO.
@@ -197,6 +197,60 @@ If any operation fails (client not found, API error, etc.), outputs a warning in
 
 - **Safe for reruns:** existing mappers and policies are updated, not duplicated
 - Ensure your Keycloak admin user has sufficient permissions
+- Always test in staging before running in production
+
+## Add Audience Mapper to Existing Login Clients
+
+**Script:** [add-audience-mapper-to-login-clients.sh](keycloak-scripts/add-audience-mapper-to-login-clients.sh)
+
+Since Keycloak 26.6, token introspection checks that the introspecting client is in the `aud` claim of the token.
+mgr-tenants v4.0.1 and later adds an audience mapper to the login and impersonation clients of new tenants; this
+script adds the same mapper to tenants created before. Keep
+`KC_SPI_LOGIN_PROTOCOL__OPENID_CONNECT__ALLOW_TOKEN_INTROSPECTION_WITHOUT_AUDIENCE_CHECK=true` (the image default)
+unless all three are true: mgr-tenants is v4.0.1 or later, the script finished with exit code 0, and tokens issued
+before the run have expired. mgr-tenants v3.0.x (Sunflower) does not add the mapper to new tenants.
+
+**Affected clients:** LoginClient (`{realm}-login-application`), ImpersonationClient
+
+### Requirements
+
+- Keycloak Admin REST API access
+- Keycloak admin username and password
+- Bash shell
+- Required tools: `curl`, `jq`
+
+### Usage
+
+**1. Set environment variables (defaults shown):**
+
+```bash
+export KC_LOGIN_CLIENT_SUFFIX="-login-application"
+export KC_IMPERSONATION_CLIENT="impersonation-client"
+export KEYCLOAK_URL="http://keycloak:8080"
+```
+
+**2. Run the script:**
+
+```bash
+add-audience-mapper-to-login-clients.sh <admin_username> <admin_password>
+```
+
+### What the Script Does
+
+1. Fetches all realms (except `master`)
+2. In each realm, adds the `audience mapper` protocol mapper (`oidc-audience-mapper`) to the login client and the
+   impersonation client. The mapper adds the login client id to the `aud` claim of access tokens, lightweight access
+   tokens included, and of the introspection response.
+3. Reports an error when the login client is missing in the realm (check `KC_LOGIN_CLIENT_SUFFIX`) and skips the realm.
+   Skips a missing impersonation client with a warning.
+
+### Notes
+
+- **Safe for reruns:** a client that already has the `audience mapper` with the expected audience is skipped
+- If a client has an `audience mapper` with a different audience, or with the access token, lightweight, or
+  introspection claim turned off, the script does not change it, reports an error, and exits with code 1 after
+  processing all realms
+- Tokens issued before the migration keep the old `aud` claim until they expire
 - Always test in staging before running in production
 
 ## Migrate Existing Realms to Regular Tokens
