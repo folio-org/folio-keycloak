@@ -1,5 +1,7 @@
 # Release Notes
-## Version v26.8.2 (in progress)
+## Version v26.8.3 (in progress)
+
+## Version v26.8.2 (24.12.2026)
 * Add `add-audience-mapper-to-login-clients.sh` to add the audience mapper to login and impersonation clients of existing tenants, so token introspection works with the Keycloak 26.6+ audience check (KEYCLOAK-118)
 * Update to Keycloak 26.8.4 and folio-keycloak-plugin to 26.8.4 (KEYCLOAK-142)
 
